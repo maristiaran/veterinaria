@@ -76,11 +76,13 @@ class MascotasCubit extends Cubit<MascotasEstado> {
 
   /// Seleccionar una mascota
   void seleccionarMascota(Mascota mascota) {
+    print("Seleccionando mascota: ${mascota.nombre}");
     emit(MascotaSeleccionada(mascota: mascota));
   }
 
   /// Guardar nueva mascota
   Future<void> guardarMascota(Mascota mascota) async {
+    print("Guardando mascota: ${mascota.nombre}");
     try {
       emit(MascotasCargando());
       await _repositorioMascotas.guardar(mascota);

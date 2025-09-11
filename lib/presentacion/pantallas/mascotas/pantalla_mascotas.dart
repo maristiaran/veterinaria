@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../dominio/entidades/mascota.dart';
 import '../../cubits/mascotas_cubit.dart';
 import '../../cubits/mascotas_estado.dart';
-import 'formulario_mascota.dart';
 
 class PantallaMascotas extends StatelessWidget {
   const PantallaMascotas({super.key});
@@ -263,11 +262,224 @@ class PantallaMascotas extends StatelessWidget {
   }
 
   void _mostrarFormularioMascota(BuildContext context, {Mascota? mascota}) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => BlocProvider.value(
-          value: context.read<MascotasCubit>(),
-          child: FormularioMascota(mascota: mascota),
+    // Capturar el cubit antes de mostrar el diálogo
+    final mascotasCubit = context.read<MascotasCubit>();
+
+    final formKey = GlobalKey<FormState>();
+    final nombreController = TextEditingController(text: mascota?.nombre ?? '');
+    final propietarioController = TextEditingController(
+      text: mascota?.propietarioNombre ?? '',
+    );
+    final telefonoController = TextEditingController(
+      text: mascota?.propietarioTelefono ?? '',
+    );
+    final edadController = TextEditingController(
+      text: mascota?.edadEnAnios.toString() ?? '',
+    );
+    final pesoController = TextEditingController(
+      text: mascota?.peso?.toString() ?? '',
+    );
+    final razaController = TextEditingController(text: mascota?.raza ?? '');
+    final colorController = TextEditingController(text: mascota?.color ?? '');
+
+    Especie especieSeleccionada = mascota?.especie ?? Especie.perro;
+    Sexo sexoSeleccionado = mascota?.sexo ?? Sexo.macho;
+    bool castrado = mascota?.castrado ?? false;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(mascota == null ? 'Agregar Mascota' : 'Editar Mascota'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nombreController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre *',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'El nombre es obligatorio';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<Especie>(
+                    value: especieSeleccionada,
+                    decoration: const InputDecoration(
+                      labelText: 'Especie *',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: Especie.values.map((especie) {
+                      return DropdownMenuItem(
+                        value: especie,
+                        child: Text(_obtenerNombreEspecie(especie)),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        especieSeleccionada = value!;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: razaController,
+                    decoration: const InputDecoration(
+                      labelText: 'Raza',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<Sexo>(
+                    value: sexoSeleccionado,
+                    decoration: const InputDecoration(
+                      labelText: 'Sexo *',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: Sexo.values.map((sexo) {
+                      return DropdownMenuItem(
+                        value: sexo,
+                        child: Text(sexo.name.toUpperCase()),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        sexoSeleccionado = value!;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: edadController,
+                    decoration: const InputDecoration(
+                      labelText: 'Edad (años) *',
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.number,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'La edad es obligatoria';
+                      }
+                      final edad = int.tryParse(value);
+                      if (edad == null || edad <= 0) {
+                        return 'Ingrese una edad válida';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: pesoController,
+                    decoration: const InputDecoration(
+                      labelText: 'Peso (kg)',
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: colorController,
+                    decoration: const InputDecoration(
+                      labelText: 'Color *',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'El color es obligatorio';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: propietarioController,
+                    decoration: const InputDecoration(
+                      labelText: 'Propietario',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: telefonoController,
+                    decoration: const InputDecoration(
+                      labelText: 'Teléfono',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  CheckboxListTile(
+                    title: const Text('Castrado'),
+                    value: castrado,
+                    onChanged: (value) {
+                      setState(() {
+                        castrado = value ?? false;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  final edadEnAnios = int.parse(edadController.text);
+                  final fechaNacimiento = DateTime.now().subtract(
+                    Duration(days: edadEnAnios * 365),
+                  );
+
+                  final nuevaMascota = Mascota(
+                    id:
+                        mascota?.id ??
+                        DateTime.now().millisecondsSinceEpoch.toString(),
+                    nombre: nombreController.text.trim(),
+                    especie: especieSeleccionada,
+                    raza: razaController.text.trim().isEmpty
+                        ? null
+                        : razaController.text.trim(),
+                    fechaNacimiento: fechaNacimiento,
+                    sexo: sexoSeleccionado,
+                    peso: pesoController.text.trim().isEmpty
+                        ? null
+                        : double.tryParse(pesoController.text),
+                    color: colorController.text.trim(),
+                    propietarioNombre: propietarioController.text.trim().isEmpty
+                        ? null
+                        : propietarioController.text.trim(),
+                    propietarioTelefono: telefonoController.text.trim().isEmpty
+                        ? null
+                        : telefonoController.text.trim(),
+                    castrado: castrado,
+                    fechaRegistro: mascota?.fechaRegistro ?? DateTime.now(),
+                  );
+
+                  Navigator.of(context).pop();
+
+                  if (mascota == null) {
+                    // Agregar nueva mascota
+                    mascotasCubit.guardarMascota(nuevaMascota);
+                  } else {
+                    // Actualizar mascota existente
+                    mascotasCubit.actualizarMascota(nuevaMascota);
+                  }
+                }
+              },
+              child: const Text('OK'),
+            ),
+          ],
         ),
       ),
     );
